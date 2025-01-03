@@ -1,0 +1,311 @@
+<html><head><base href="." />
+<title>Twitch GIF Maker</title>
+<style>
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        background: #18181B;
+        color: #efeff1;
+    }
+
+    .container {
+        background: #1f1f23;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .preview-container {
+        width: 112px;
+        height: 112px;
+        border: 2px dashed #9147ff;
+        margin: 20px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0e0e10;
+    }
+
+    canvas {
+        max-width: 100%;
+        height: auto;
+    }
+
+    button {
+        background: #9147ff;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 5px;
+        transition: background 0.3s;
+    }
+
+    button:hover {
+        background: #772ce8;
+    }
+
+    .controls {
+        margin: 20px 0;
+    }
+
+    input[type="number"], input[type="range"] {
+        background: #0e0e10;
+        border: 1px solid #464649;
+        color: #efeff1;
+        padding: 5px;
+        border-radius: 4px;
+        margin: 5px;
+    }
+
+    label {
+        display: block;
+        margin: 10px 0 5px;
+    }
+
+    .animation-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 15px 0;
+    }
+
+    .animation-option {
+        background: #2d2d32;
+        padding: 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        text-align: center;
+        border: 2px solid transparent;
+        transition: all 0.3s;
+    }
+
+    .animation-option:hover {
+        background: #3d3d42;
+    }
+
+    .animation-option.selected {
+        border-color: #9147ff;
+    }
+
+    .animation-preview {
+        width: 50px;
+        height: 50px;
+        background: #efeff1;
+        margin: 0 auto 10px;
+        border-radius: 4px;
+    }
+
+    .rotate-preview {
+        animation: rotate 2s linear infinite;
+    }
+
+    .bounce-preview {
+        animation: bounce 1s ease-in-out infinite;
+    }
+
+    .fade-preview {
+        animation: fade 1s ease-in-out infinite;
+    }
+
+    .shake-preview {
+        animation: shake 0.5s ease-in-out infinite;
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    @keyframes fade {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Twitch GIF Maker</h1>
+        <div class="preview-container">
+            <canvas id="preview" width="112" height="112"></canvas>
+        </div>
+        <div class="controls">
+            <label for="fileInput">Upload Images (PNG/JPG):</label>
+            <input type="file" id="fileInput" accept="image/*" multiple>
+            
+            <label>Animation Style:</label>
+            <div class="animation-options">
+                <div class="animation-option" data-animation="none">
+                    <div class="animation-preview"></div>
+                    None
+                </div>
+                <div class="animation-option" data-animation="rotate">
+                    <div class="animation-preview rotate-preview"></div>
+                    Rotate
+                </div>
+                <div class="animation-option" data-animation="bounce">
+                    <div class="animation-preview bounce-preview"></div>
+                    Bounce
+                </div>
+                <div class="animation-option" data-animation="fade">
+                    <div class="animation-preview fade-preview"></div>
+                    Fade
+                </div>
+                <div class="animation-option" data-animation="shake">
+                    <div class="animation-preview shake-preview"></div>
+                    Shake
+                </div>
+            </div>
+            
+            <label for="fps">FPS:</label>
+            <input type="number" id="fps" value="30" min="1" max="60">
+            
+            <label for="quality">Quality (1-10):</label>
+            <input type="range" id="quality" min="1" max="10" value="7">
+            
+            <button id="generateGif">Generate GIF</button>
+            <button id="clearCanvas">Clear</button>
+        </div>
+    </div>
+
+<script>
+let frames = [];
+const canvas = document.getElementById('preview');
+const ctx = canvas.getContext('2d');
+let gifWorkerBlob;
+let selectedAnimation = 'none';
+
+// Animation option selection
+document.querySelectorAll('.animation-option').forEach(option => {
+    option.addEventListener('click', () => {
+        document.querySelectorAll('.animation-option').forEach(opt => opt.classList.remove('selected'));
+        option.classList.add('selected');
+        selectedAnimation = option.dataset.animation;
+    });
+});
+
+// Fetch GIF Worker
+fetch('https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js')
+    .then(response => response.blob())
+    .then(blob => {
+        gifWorkerBlob = blob;
+    });
+
+document.getElementById('fileInput').addEventListener('change', async (e) => {
+    frames = [];
+    for (let file of e.target.files) {
+        const frame = await createImageBitmap(file);
+        frames.push(frame);
+    }
+    if (frames.length > 0) {
+        drawPreview(frames[0]);
+    }
+});
+
+function drawPreview(frame) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+}
+
+function applyAnimation(ctx, animation, progress) {
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    
+    switch(animation) {
+        case 'rotate':
+            ctx.rotate(progress * Math.PI * 2);
+            break;
+        case 'bounce':
+            const bounceOffset = Math.sin(progress * Math.PI * 2) * 10;
+            ctx.translate(0, bounceOffset);
+            break;
+        case 'fade':
+            ctx.globalAlpha = 0.3 + Math.abs(Math.sin(progress * Math.PI * 2)) * 0.7;
+            break;
+        case 'shake':
+            const shakeOffset = Math.sin(progress * Math.PI * 4) * 5;
+            ctx.translate(shakeOffset, 0);
+            break;
+    }
+    
+    ctx.translate(-centerX, -centerY);
+}
+
+document.getElementById('generateGif').addEventListener('click', () => {
+    if (frames.length === 0) {
+        alert('Please upload some images first!');
+        return;
+    }
+
+    const fps = parseInt(document.getElementById('fps').value);
+    const quality = parseInt(document.getElementById('quality').value);
+    
+    const gif = new GIF({
+        workers: 2,
+        quality,
+        width: 112,
+        height: 112,
+        workerScript: URL.createObjectURL(gifWorkerBlob)
+    });
+
+    const totalFrames = fps; // One second of animation
+    for (let i = 0; i < totalFrames; i++) {
+        const progress = i / totalFrames;
+        
+        frames.forEach((frame, frameIndex) => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (selectedAnimation !== 'none') {
+                ctx.save();
+                applyAnimation(ctx, selectedAnimation, progress);
+                ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                ctx.restore();
+            } else {
+                ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+            }
+            
+            gif.addFrame(canvas, {delay: 1000/fps});
+        });
+    }
+
+    gif.on('finished', blob => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'twitch-emote.gif';
+        link.click();
+        URL.revokeObjectURL(url);
+    });
+
+    gif.render();
+});
+
+document.getElementById('clearCanvas').addEventListener('click', () => {
+    frames = [];
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    document.getElementById('fileInput').value = '';
+    selectedAnimation = 'none';
+    document.querySelectorAll('.animation-option').forEach(opt => opt.classList.remove('selected'));
+    document.querySelector('[data-animation="none"]').classList.add('selected');
+});
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body></html>

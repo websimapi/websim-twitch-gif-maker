@@ -79,8 +79,10 @@ function updateLivePreview() {
     previewCanvas.style.animation = 'none';
     previewCanvas.style.transform = 'none';
     
-    ctx.fillStyle = settings.backgroundColor;
-    ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+    if (settings.backgroundColor !== 'transparent') {
+        ctx.fillStyle = settings.backgroundColor;
+        ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+    }
 
     const scale = settings.scale / 100;
     const scaledWidth = previewCanvas.width * scale;
@@ -170,13 +172,13 @@ function generateAnimationCSS(animation) {
 
 function getImageSettings() {
     return {
-        padding: parseInt(document.getElementById('imagePadding').value),
-        margin: parseInt(document.getElementById('imageMargin').value),
-        borderWidth: parseInt(document.getElementById('borderWidth').value),
+        padding: parseInt(document.getElementById('imagePadding').value) || 0,
+        margin: parseInt(document.getElementById('imageMargin').value) || 0,
+        borderWidth: parseInt(document.getElementById('borderWidth').value) || 0,
         borderStyle: document.getElementById('borderStyle').value,
         borderColor: document.getElementById('borderColor').value,
-        borderRadius: parseInt(document.getElementById('borderRadius').value),
-        backgroundColor: document.getElementById('backgroundColor').value,
+        borderRadius: parseInt(document.getElementById('borderRadius').value) || 0,
+        backgroundColor: document.getElementById('backgroundColor').value === 'transparent' ? 'transparent' : document.getElementById('backgroundColor').value,
         opacity: parseInt(document.getElementById('opacity').value),
         scale: parseInt(document.getElementById('scale').value)
     };
@@ -192,7 +194,7 @@ document.getElementById('borderColor').addEventListener('input', function() {
 });
 
 document.getElementById('backgroundColor').addEventListener('input', function() {
-    document.getElementById('backgroundColorValue').textContent = this.value;
+    document.getElementById('backgroundColorValue').textContent = this.value === 'transparent' ? 'transparent' : this.value;
     updateLivePreview();
 });
 

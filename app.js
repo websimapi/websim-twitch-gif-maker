@@ -79,10 +79,8 @@ function updateLivePreview() {
     previewCanvas.style.animation = 'none';
     previewCanvas.style.transform = 'none';
     
-    if (settings.backgroundColor !== 'transparent') {
-        ctx.fillStyle = settings.backgroundColor;
-        ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
-    }
+    ctx.fillStyle = settings.backgroundColor;
+    ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
 
     const scale = settings.scale / 100;
     const scaledWidth = previewCanvas.width * scale;
@@ -90,50 +88,22 @@ function updateLivePreview() {
     const x = (previewCanvas.width - scaledWidth) / 2;
     const y = (previewCanvas.height - scaledHeight) / 2;
 
-    const effectiveWidth = scaledWidth - (settings.padding * 2) - (settings.margin * 2);
-    const effectiveHeight = scaledHeight - (settings.padding * 2) - (settings.margin * 2);
+    const effectiveWidth = scaledWidth;
+    const effectiveHeight = scaledHeight;
 
     const currentFrame = frames[0];
     ctx.save();
     
-    if (settings.borderRadius > 0) {
-        ctx.beginPath();
-        ctx.roundRect(
-            x + settings.margin,
-            y + settings.margin,
-            effectiveWidth + (settings.padding * 2),
-            effectiveHeight + (settings.padding * 2),
-            settings.borderRadius
-        );
-        ctx.clip();
-    }
-
     ctx.globalAlpha = settings.opacity / 100;
 
     // Draw the image without applying transformations yet
     ctx.drawImage(
         currentFrame,
-        x + settings.margin + settings.padding,
-        y + settings.margin + settings.padding,
+        x,
+        y,
         effectiveWidth,
         effectiveHeight
     );
-
-    if (settings.borderWidth > 0) {
-        ctx.strokeStyle = settings.borderColor;
-        ctx.lineWidth = settings.borderWidth;
-        if (settings.borderStyle === 'dashed') {
-            ctx.setLineDash([5, 5]);
-        } else if (settings.borderStyle === 'dotted') {
-            ctx.setLineDash([2, 2]);
-        }
-        ctx.strokeRect(
-            x + settings.margin,
-            y + settings.margin,
-            effectiveWidth + (settings.padding * 2),
-            effectiveHeight + (settings.padding * 2)
-        );
-    }
 
     // Restore the original context state
     ctx.restore();
@@ -172,13 +142,7 @@ function generateAnimationCSS(animation) {
 
 function getImageSettings() {
     return {
-        padding: parseInt(document.getElementById('imagePadding').value) || 0,
-        margin: parseInt(document.getElementById('imageMargin').value) || 0,
-        borderWidth: parseInt(document.getElementById('borderWidth').value) || 0,
-        borderStyle: document.getElementById('borderStyle').value,
-        borderColor: document.getElementById('borderColor').value,
-        borderRadius: parseInt(document.getElementById('borderRadius').value) || 0,
-        backgroundColor: document.getElementById('backgroundColor').value === 'transparent' ? 'transparent' : document.getElementById('backgroundColor').value,
+        backgroundColor: document.getElementById('backgroundColor').value,
         opacity: parseInt(document.getElementById('opacity').value),
         scale: parseInt(document.getElementById('scale').value)
     };
@@ -194,7 +158,7 @@ document.getElementById('borderColor').addEventListener('input', function() {
 });
 
 document.getElementById('backgroundColor').addEventListener('input', function() {
-    document.getElementById('backgroundColorValue').textContent = this.value === 'transparent' ? 'transparent' : this.value;
+    document.getElementById('backgroundColorValue').textContent = this.value;
     updateLivePreview();
 });
 
@@ -239,27 +203,15 @@ document.getElementById('generateGif').onclick = async function() {
             const x = (tempCanvas.width - scaledWidth) / 2;
             const y = (tempCanvas.height - scaledHeight) / 2;
             
-            const effectiveWidth = scaledWidth - (settings.padding * 2) - (settings.margin * 2);
-            const effectiveHeight = scaledHeight - (settings.padding * 2) - (settings.margin * 2);
+            const effectiveWidth = scaledWidth;
+            const effectiveHeight = scaledHeight;
             
             tempCtx.save();
             
-            if (settings.borderRadius > 0) {
-                tempCtx.beginPath();
-                tempCtx.roundRect(
-                    x + settings.margin,
-                    y + settings.margin,
-                    effectiveWidth + (settings.padding * 2),
-                    effectiveHeight + (settings.padding * 2),
-                    settings.borderRadius
-                );
-                tempCtx.clip();
-            }
-            
             // Apply animation transforms to the context
             if (selectedAnimation !== 'none') {
-                const centerX = x + settings.margin + settings.padding + (effectiveWidth / 2);
-                const centerY = y + settings.margin + settings.padding + (effectiveHeight / 2);
+                const centerX = x + (effectiveWidth / 2);
+                const centerY = y + (effectiveHeight / 2);
                 
                 tempCtx.translate(centerX, centerY);
                 
@@ -301,27 +253,11 @@ document.getElementById('generateGif').onclick = async function() {
             
             tempCtx.drawImage(
                 frame,
-                x + settings.margin + settings.padding,
-                y + settings.margin + settings.padding,
+                x,
+                y,
                 effectiveWidth,
                 effectiveHeight
             );
-            
-            if (settings.borderWidth > 0) {
-                tempCtx.strokeStyle = settings.borderColor;
-                tempCtx.lineWidth = settings.borderWidth;
-                if (settings.borderStyle === 'dashed') {
-                    tempCtx.setLineDash([5, 5]);
-                } else if (settings.borderStyle === 'dotted') {
-                    tempCtx.setLineDash([2, 2]);
-                }
-                tempCtx.strokeRect(
-                    x + settings.margin,
-                    y + settings.margin,
-                    effectiveWidth + (settings.padding * 2),
-                    effectiveHeight + (settings.padding * 2)
-                );
-            }
             
             tempCtx.restore();
             

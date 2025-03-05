@@ -108,49 +108,7 @@ function updateLivePreview() {
 
     ctx.globalAlpha = settings.opacity / 100;
 
-    // Apply the selected animation to the canvas context itself
-    // instead of the canvas element
-    if (selectedAnimation !== 'none') {
-        // Don't animate the canvas element but apply transformations to the context
-        const centerX = previewCanvas.width / 2;
-        const centerY = previewCanvas.height / 2;
-        
-        // Save original transformation for context
-        ctx.save();
-        
-        // Move to center point for transforms
-        ctx.translate(centerX, centerY);
-        
-        // Apply animation transforms
-        switch(selectedAnimation) {
-            case 'rotate':
-                // For rotate, just need center as transform origin
-                break;
-            case 'bounce':
-                // For bounce - no transform needed here as it's applied in drawing
-                break;
-            case 'fade':
-                // Fade handled through globalAlpha (already set)
-                break;
-            case 'shake':
-                // Shake handled in drawing
-                break;
-            case 'pulse':
-                // Pulse handled in drawing
-                break;
-            case 'flip':
-                // Flip handled in drawing
-                break;
-            case 'swing':
-                // Swing handled in drawing
-                break;
-        }
-        
-        // Restore to center point
-        ctx.translate(-centerX, -centerY);
-    }
-
-    // Draw the image with proper positioning
+    // Draw the image without applying transformations yet
     ctx.drawImage(
         currentFrame,
         x + settings.margin + settings.padding,

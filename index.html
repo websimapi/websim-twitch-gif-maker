@@ -28,6 +28,76 @@
         background: #0e0e10;
     }
 
+    .preview-wrapper {
+        display: flex;
+        gap: 20px;
+        margin: 20px 0;
+    }
+
+    .live-preview {
+        width: 112px;
+        height: 112px;
+        border: 2px solid #9147ff;
+        background: #0e0e10;
+        overflow: hidden;
+    }
+
+    .settings-panel {
+        background: #1f1f23;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 20px 0;
+    }
+
+    .settings-group {
+        margin-bottom: 15px;
+    }
+
+    .settings-group h3 {
+        color: #9147ff;
+        margin: 0 0 10px 0;
+        font-size: 1.1em;
+    }
+
+    .image-settings {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+    }
+
+    .setting-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .setting-item label {
+        color: #efeff1;
+        font-size: 0.9em;
+    }
+
+    .setting-item input {
+        background: #0e0e10;
+        border: 1px solid #464649;
+        color: #efeff1;
+        padding: 5px;
+        border-radius: 4px;
+    }
+
+    .color-picker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .color-picker input[type="color"] {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: none;
+        background: none;
+    }
+
     canvas {
         max-width: 100%;
         height: auto;
@@ -115,6 +185,11 @@
         animation: shake 0.5s ease-in-out infinite;
     }
 
+    .preview-rotate { animation: rotate 2s linear infinite; }
+    .preview-bounce { animation: bounce 1s ease-in-out infinite; }
+    .preview-fade { animation: fade 1s ease-in-out infinite; }
+    .preview-shake { animation: shake 0.5s ease-in-out infinite; }
+
     @keyframes rotate {
         from { transform: rotate(0deg); }
         to { transform: rotate(360deg); }
@@ -141,10 +216,69 @@
 <body>
     <div class="container">
         <h1>Twitch GIF Maker</h1>
-        <div class="preview-container">
-            <canvas id="preview" width="112" height="112"></canvas>
+        <div class="preview-wrapper">
+            <div class="preview-container">
+                <canvas id="preview" width="112" height="112"></canvas>
+            </div>
+            <div class="live-preview" id="livePreview">
+                <canvas id="previewAnimation" width="112" height="112"></canvas>
+            </div>
         </div>
         <div class="controls">
+            <div class="settings-panel">
+                <div class="settings-group">
+                    <h3>Image Settings</h3>
+                    <div class="image-settings">
+                        <div class="setting-item">
+                            <label for="imagePadding">Padding (px)</label>
+                            <input type="number" id="imagePadding" min="0" max="20" value="0">
+                        </div>
+                        <div class="setting-item">
+                            <label for="imageMargin">Margin (px)</label>
+                            <input type="number" id="imageMargin" min="0" max="20" value="0">
+                        </div>
+                        <div class="setting-item">
+                            <label for="borderWidth">Border Width (px)</label>
+                            <input type="number" id="borderWidth" min="0" max="10" value="0">
+                        </div>
+                        <div class="setting-item">
+                            <label for="borderStyle">Border Style</label>
+                            <select id="borderStyle">
+                                <option value="solid">Solid</option>
+                                <option value="dashed">Dashed</option>
+                                <option value="dotted">Dotted</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label>Border Color</label>
+                            <div class="color-picker">
+                                <input type="color" id="borderColor" value="#9147ff">
+                                <span id="borderColorValue">#9147ff</span>
+                            </div>
+                        </div>
+                        <div class="setting-item">
+                            <label for="borderRadius">Border Radius (%)</label>
+                            <input type="number" id="borderRadius" min="0" max="50" value="0">
+                        </div>
+                        <div class="setting-item">
+                            <label>Background Color</label>
+                            <div class="color-picker">
+                                <input type="color" id="backgroundColor" value="#000000">
+                                <span id="backgroundColorValue">#000000</span>
+                            </div>
+                        </div>
+                        <div class="setting-item">
+                            <label for="opacity">Opacity (%)</label>
+                            <input type="range" id="opacity" min="0" max="100" value="100">
+                        </div>
+                        <div class="setting-item">
+                            <label for="scale">Scale (%)</label>
+                            <input type="range" id="scale" min="10" max="100" value="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
             <label for="fileInput">Upload Images (PNG/JPG):</label>
             <input type="file" id="fileInput" accept="image/*" multiple>
             
@@ -173,10 +307,16 @@
             </div>
             
             <label for="fps">FPS:</label>
-            <input type="number" id="fps" value="30" min="1" max="60">
+            <input type="range" id="fps" min="1" max="60" value="30">
+            <span id="fpsValue">30 FPS</span>
             
             <label for="quality">Quality (1-10):</label>
             <input type="range" id="quality" min="1" max="10" value="7">
+            <span id="qualityValue">7</span>
+
+            <label for="duration">Duration (seconds):</label>
+            <input type="range" id="duration" min="1" max="10" value="3">
+            <span id="durationValue">3s</span>
             
             <button id="generateGif">Generate GIF</button>
             <button id="clearCanvas">Clear</button>
@@ -222,34 +362,139 @@ function drawPreview(frame) {
     ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
 }
 
-function applyAnimation(ctx, animation, progress) {
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
+// Update value displays
+document.getElementById('fps').addEventListener('input', function() {
+    document.getElementById('fpsValue').textContent = `${this.value} FPS`;
+});
+
+document.getElementById('quality').addEventListener('input', function() {
+    document.getElementById('qualityValue').textContent = this.value;
+});
+
+document.getElementById('duration').addEventListener('input', function() {
+    document.getElementById('durationValue').textContent = `${this.value}s`;
+});
+
+function updateLivePreview() {
+    const previewCanvas = document.getElementById('previewAnimation');
+    const ctx = previewCanvas.getContext('2d');
+    ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+    if (frames.length === 0) return;
+
+    const settings = getImageSettings();
     
+    // Apply background
+    ctx.fillStyle = settings.backgroundColor;
+    ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+    // Calculate scaled dimensions
+    const scale = settings.scale / 100;
+    const scaledWidth = previewCanvas.width * scale;
+    const scaledHeight = previewCanvas.height * scale;
+    const x = (previewCanvas.width - scaledWidth) / 2;
+    const y = (previewCanvas.height - scaledHeight) / 2;
+
+    // Apply padding and margin
+    const effectiveWidth = scaledWidth - (settings.padding * 2) - (settings.margin * 2);
+    const effectiveHeight = scaledHeight - (settings.padding * 2) - (settings.margin * 2);
+
+    // Draw current frame
+    const currentFrame = frames[0];
     ctx.save();
-    ctx.translate(centerX, centerY);
     
-    switch(animation) {
-        case 'rotate':
-            ctx.rotate(progress * Math.PI * 2);
-            break;
-        case 'bounce':
-            const bounceOffset = Math.sin(progress * Math.PI * 2) * 10;
-            ctx.translate(0, bounceOffset);
-            break;
-        case 'fade':
-            ctx.globalAlpha = 0.3 + Math.abs(Math.sin(progress * Math.PI * 2)) * 0.7;
-            break;
-        case 'shake':
-            const shakeOffset = Math.sin(progress * Math.PI * 4) * 5;
-            ctx.translate(shakeOffset, 0);
-            break;
+    // Apply border radius if specified
+    if (settings.borderRadius > 0) {
+        ctx.beginPath();
+        ctx.roundRect(
+            x + settings.margin,
+            y + settings.margin,
+            effectiveWidth + (settings.padding * 2),
+            effectiveHeight + (settings.padding * 2),
+            settings.borderRadius
+        );
+        ctx.clip();
     }
-    
-    ctx.translate(-centerX, -centerY);
+
+    // Apply opacity
+    ctx.globalAlpha = settings.opacity / 100;
+
+    // Draw the image
+    ctx.drawImage(
+        currentFrame,
+        x + settings.margin + settings.padding,
+        y + settings.margin + settings.padding,
+        effectiveWidth,
+        effectiveHeight
+    );
+
+    // Draw border if specified
+    if (settings.borderWidth > 0) {
+        ctx.strokeStyle = settings.borderColor;
+        ctx.lineWidth = settings.borderWidth;
+        if (settings.borderStyle === 'dashed') {
+            ctx.setLineDash([5, 5]);
+        } else if (settings.borderStyle === 'dotted') {
+            ctx.setLineDash([2, 2]);
+        }
+        ctx.strokeRect(
+            x + settings.margin,
+            y + settings.margin,
+            effectiveWidth + (settings.padding * 2),
+            effectiveHeight + (settings.padding * 2)
+        );
+    }
+
+    ctx.restore();
 }
 
-document.getElementById('generateGif').addEventListener('click', () => {
+function getImageSettings() {
+    return {
+        padding: parseInt(document.getElementById('imagePadding').value),
+        margin: parseInt(document.getElementById('imageMargin').value),
+        borderWidth: parseInt(document.getElementById('borderWidth').value),
+        borderStyle: document.getElementById('borderStyle').value,
+        borderColor: document.getElementById('borderColor').value,
+        borderRadius: parseInt(document.getElementById('borderRadius').value),
+        backgroundColor: document.getElementById('backgroundColor').value,
+        opacity: parseInt(document.getElementById('opacity').value),
+        scale: parseInt(document.getElementById('scale').value)
+    };
+}
+
+// Add event listeners for all image settings
+document.querySelectorAll('.image-settings input, .image-settings select').forEach(input => {
+    input.addEventListener('input', updateLivePreview);
+});
+
+// Update color picker value displays
+document.getElementById('borderColor').addEventListener('input', function() {
+    document.getElementById('borderColorValue').textContent = this.value;
+    updateLivePreview();
+});
+
+document.getElementById('backgroundColor').addEventListener('input', function() {
+    document.getElementById('backgroundColorValue').textContent = this.value;
+    updateLivePreview();
+});
+
+// Modify the existing showNextImage function to update live preview
+// const originalShowNextImage = showNextImage;
+// showNextImage = function() {
+//     originalShowNextImage();
+//     updateLivePreview();
+// };
+
+// Modify the existing drawPreview function to update live preview
+const originalDrawPreview = drawPreview;
+drawPreview = function(frame) {
+    originalDrawPreview(frame);
+    updateLivePreview();
+};
+
+document.getElementById('generateGif').onclick = async function() {
+    const settings = getImageSettings();
+    
     if (frames.length === 0) {
         alert('Please upload some images first!');
         return;
@@ -257,6 +502,8 @@ document.getElementById('generateGif').addEventListener('click', () => {
 
     const fps = parseInt(document.getElementById('fps').value);
     const quality = parseInt(document.getElementById('quality').value);
+    const duration = parseInt(document.getElementById('duration').value);
+    const totalFrames = fps * duration;
     
     const gif = new GIF({
         workers: 2,
@@ -266,23 +513,104 @@ document.getElementById('generateGif').addEventListener('click', () => {
         workerScript: URL.createObjectURL(gifWorkerBlob)
     });
 
-    const totalFrames = fps; // One second of animation
-    for (let i = 0; i < totalFrames; i++) {
-        const progress = i / totalFrames;
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = 112;
+    tempCanvas.height = 112;
+    const tempCtx = tempCanvas.getContext('2d');
+
+    for (let frameNum = 0; frameNum < totalFrames; frameNum++) {
+        const progress = frameNum / totalFrames;
         
-        frames.forEach((frame, frameIndex) => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        frames.forEach((frame) => {
+            tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
             
+            // Apply background color
+            tempCtx.fillStyle = settings.backgroundColor;
+            tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            
+            tempCtx.save();
+            
+            // Apply transformations for animation
             if (selectedAnimation !== 'none') {
-                ctx.save();
-                applyAnimation(ctx, selectedAnimation, progress);
-                ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
-                ctx.restore();
-            } else {
-                ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                const centerX = tempCanvas.width / 2;
+                const centerY = tempCanvas.height / 2;
+                tempCtx.translate(centerX, centerY);
+                
+                switch(selectedAnimation) {
+                    case 'rotate':
+                        tempCtx.rotate(progress * Math.PI * 2);
+                        break;
+                    case 'bounce':
+                        const bounceOffset = Math.sin(progress * Math.PI * 2) * 10;
+                        tempCtx.translate(0, bounceOffset);
+                        break;
+                    case 'fade':
+                        tempCtx.globalAlpha = 0.3 + Math.abs(Math.sin(progress * Math.PI * 2)) * 0.7;
+                        break;
+                    case 'shake':
+                        const shakeOffset = Math.sin(progress * Math.PI * 4) * 5;
+                        tempCtx.translate(shakeOffset, 0);
+                        break;
+                }
+                
+                tempCtx.translate(-centerX, -centerY);
             }
             
-            gif.addFrame(canvas, {delay: 1000/fps});
+            // Apply all image settings
+            const scale = settings.scale / 100;
+            const scaledWidth = tempCanvas.width * scale;
+            const scaledHeight = tempCanvas.height * scale;
+            const x = (tempCanvas.width - scaledWidth) / 2;
+            const y = (tempCanvas.height - scaledHeight) / 2;
+
+            // Apply border radius if specified
+            if (settings.borderRadius > 0) {
+                tempCtx.beginPath();
+                tempCtx.roundRect(
+                    x + settings.margin,
+                    y + settings.margin,
+                    scaledWidth - (settings.margin * 2),
+                    scaledHeight - (settings.margin * 2),
+                    settings.borderRadius
+                );
+                tempCtx.clip();
+            }
+
+            // Apply opacity
+            tempCtx.globalAlpha = settings.opacity / 100;
+
+            // Draw the frame
+            tempCtx.drawImage(
+                frame,
+                x + settings.margin + settings.padding,
+                y + settings.margin + settings.padding,
+                scaledWidth - (settings.padding * 2) - (settings.margin * 2),
+                scaledHeight - (settings.padding * 2) - (settings.margin * 2)
+            );
+
+            // Draw border if specified
+            if (settings.borderWidth > 0) {
+                tempCtx.strokeStyle = settings.borderColor;
+                tempCtx.lineWidth = settings.borderWidth;
+                if (settings.borderStyle === 'dashed') {
+                    tempCtx.setLineDash([5, 5]);
+                } else if (settings.borderStyle === 'dotted') {
+                    tempCtx.setLineDash([2, 2]);
+                }
+                tempCtx.strokeRect(
+                    x + settings.margin,
+                    y + settings.margin,
+                    scaledWidth - (settings.margin * 2),
+                    scaledHeight - (settings.margin * 2)
+                );
+            }
+
+            tempCtx.restore();
+            
+            gif.addFrame(tempCanvas, {
+                delay: 1000 / fps,
+                copy: true
+            });
         });
     }
 
@@ -292,11 +620,14 @@ document.getElementById('generateGif').addEventListener('click', () => {
         link.href = url;
         link.download = 'twitch-emote.gif';
         link.click();
-        URL.revokeObjectURL(url);
+        
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
     });
 
     gif.render();
-});
+};
 
 document.getElementById('clearCanvas').addEventListener('click', () => {
     frames = [];

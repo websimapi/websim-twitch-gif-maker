@@ -77,6 +77,7 @@ function updateLivePreview() {
     
     // Reset any previous animations
     previewCanvas.style.animation = 'none';
+    previewCanvas.style.transform = 'none';
     
     ctx.fillStyle = settings.backgroundColor;
     ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
@@ -107,14 +108,49 @@ function updateLivePreview() {
 
     ctx.globalAlpha = settings.opacity / 100;
 
-    // Apply the selected animation
+    // Apply the selected animation to the canvas context itself
+    // instead of the canvas element
     if (selectedAnimation !== 'none') {
-        const animationCSS = generateAnimationCSS(selectedAnimation);
-        previewCanvas.style.animation = animationCSS;
-        // Ensure transform origin is set to center
-        previewCanvas.style.transformOrigin = 'center center';
+        // Don't animate the canvas element but apply transformations to the context
+        const centerX = previewCanvas.width / 2;
+        const centerY = previewCanvas.height / 2;
+        
+        // Save original transformation for context
+        ctx.save();
+        
+        // Move to center point for transforms
+        ctx.translate(centerX, centerY);
+        
+        // Apply animation transforms
+        switch(selectedAnimation) {
+            case 'rotate':
+                // For rotate, just need center as transform origin
+                break;
+            case 'bounce':
+                // For bounce - no transform needed here as it's applied in drawing
+                break;
+            case 'fade':
+                // Fade handled through globalAlpha (already set)
+                break;
+            case 'shake':
+                // Shake handled in drawing
+                break;
+            case 'pulse':
+                // Pulse handled in drawing
+                break;
+            case 'flip':
+                // Flip handled in drawing
+                break;
+            case 'swing':
+                // Swing handled in drawing
+                break;
+        }
+        
+        // Restore to center point
+        ctx.translate(-centerX, -centerY);
     }
 
+    // Draw the image with proper positioning
     ctx.drawImage(
         currentFrame,
         x + settings.margin + settings.padding,
@@ -139,7 +175,15 @@ function updateLivePreview() {
         );
     }
 
+    // Restore the original context state
     ctx.restore();
+    
+    // Apply animation to the canvas through CSS (simpler approach)
+    if (selectedAnimation !== 'none') {
+        const animationCSS = generateAnimationCSS(selectedAnimation);
+        previewCanvas.style.animation = animationCSS;
+        previewCanvas.style.transformOrigin = 'center center';
+    }
 }
 
 function generateAnimationCSS(animation) {

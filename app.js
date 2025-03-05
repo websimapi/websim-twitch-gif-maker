@@ -111,6 +111,8 @@ function updateLivePreview() {
     if (selectedAnimation !== 'none') {
         const animationCSS = generateAnimationCSS(selectedAnimation);
         previewCanvas.style.animation = animationCSS;
+        // Ensure transform origin is set to center
+        previewCanvas.style.transformOrigin = 'center center';
     }
 
     ctx.drawImage(

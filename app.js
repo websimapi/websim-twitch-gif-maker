@@ -49,8 +49,27 @@ document.getElementById('fileInput').addEventListener('change', async (e) => {
 });
 
 function drawPreview(frame) {
+    const settings = getImageSettings();
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = 112;
+    tempCanvas.height = 112;
+    const tempCtx = tempCanvas.getContext('2d');
+    
+    tempCtx.fillStyle = settings.backgroundColor;
+    tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+    
+    const scale = settings.scale / 100;
+    const scaledWidth = tempCanvas.width * scale;
+    const scaledHeight = tempCanvas.height * scale;
+    const x = (tempCanvas.width - scaledWidth) / 2;
+    const y = (tempCanvas.height - scaledHeight) / 2;
+
+    tempCtx.globalAlpha = settings.opacity / 100;
+    tempCtx.drawImage(frame, x, y, scaledWidth, scaledHeight);
+    
+    // Draw to the main preview canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(tempCanvas, 0, 0);
 }
 
 // Update value displays
@@ -147,10 +166,6 @@ function getImageSettings() {
         scale: parseInt(document.getElementById('scale').value)
     };
 }
-
-document.querySelectorAll('.image-settings input, .image-settings select').forEach(input => {
-    input.addEventListener('input', updateLivePreview);
-});
 
 document.getElementById('borderColor').addEventListener('input', function() {
     document.getElementById('borderColorValue').textContent = this.value;

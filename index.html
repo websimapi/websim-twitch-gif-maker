@@ -336,6 +336,7 @@ document.querySelectorAll('.animation-option').forEach(option => {
         document.querySelectorAll('.animation-option').forEach(opt => opt.classList.remove('selected'));
         option.classList.add('selected');
         selectedAnimation = option.dataset.animation;
+        updateLivePreview();
     });
 });
 
@@ -354,6 +355,7 @@ document.getElementById('fileInput').addEventListener('change', async (e) => {
     }
     if (frames.length > 0) {
         drawPreview(frames[0]);
+        updateLivePreview();
     }
 });
 
@@ -384,26 +386,28 @@ function updateLivePreview() {
 
     const settings = getImageSettings();
     
-    // Apply background
+    const livePreview = document.getElementById('livePreview');
+    livePreview.className = 'live-preview';
+    
+    if (selectedAnimation !== 'none') {
+        livePreview.classList.add(`preview-${selectedAnimation}`);
+    }
+
     ctx.fillStyle = settings.backgroundColor;
     ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
 
-    // Calculate scaled dimensions
     const scale = settings.scale / 100;
     const scaledWidth = previewCanvas.width * scale;
     const scaledHeight = previewCanvas.height * scale;
     const x = (previewCanvas.width - scaledWidth) / 2;
     const y = (previewCanvas.height - scaledHeight) / 2;
 
-    // Apply padding and margin
     const effectiveWidth = scaledWidth - (settings.padding * 2) - (settings.margin * 2);
     const effectiveHeight = scaledHeight - (settings.padding * 2) - (settings.margin * 2);
 
-    // Draw current frame
     const currentFrame = frames[0];
     ctx.save();
     
-    // Apply border radius if specified
     if (settings.borderRadius > 0) {
         ctx.beginPath();
         ctx.roundRect(
@@ -416,10 +420,8 @@ function updateLivePreview() {
         ctx.clip();
     }
 
-    // Apply opacity
     ctx.globalAlpha = settings.opacity / 100;
 
-    // Draw the image
     ctx.drawImage(
         currentFrame,
         x + settings.margin + settings.padding,
@@ -428,7 +430,6 @@ function updateLivePreview() {
         effectiveHeight
     );
 
-    // Draw border if specified
     if (settings.borderWidth > 0) {
         ctx.strokeStyle = settings.borderColor;
         ctx.lineWidth = settings.borderWidth;
@@ -462,12 +463,10 @@ function getImageSettings() {
     };
 }
 
-// Add event listeners for all image settings
 document.querySelectorAll('.image-settings input, .image-settings select').forEach(input => {
     input.addEventListener('input', updateLivePreview);
 });
 
-// Update color picker value displays
 document.getElementById('borderColor').addEventListener('input', function() {
     document.getElementById('borderColorValue').textContent = this.value;
     updateLivePreview();
@@ -477,20 +476,6 @@ document.getElementById('backgroundColor').addEventListener('input', function() 
     document.getElementById('backgroundColorValue').textContent = this.value;
     updateLivePreview();
 });
-
-// Modify the existing showNextImage function to update live preview
-// const originalShowNextImage = showNextImage;
-// showNextImage = function() {
-//     originalShowNextImage();
-//     updateLivePreview();
-// };
-
-// Modify the existing drawPreview function to update live preview
-const originalDrawPreview = drawPreview;
-drawPreview = function(frame) {
-    originalDrawPreview(frame);
-    updateLivePreview();
-};
 
 document.getElementById('generateGif').onclick = async function() {
     const settings = getImageSettings();
@@ -524,13 +509,11 @@ document.getElementById('generateGif').onclick = async function() {
         frames.forEach((frame) => {
             tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
             
-            // Apply background color
             tempCtx.fillStyle = settings.backgroundColor;
             tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
             
             tempCtx.save();
             
-            // Apply transformations for animation
             if (selectedAnimation !== 'none') {
                 const centerX = tempCanvas.width / 2;
                 const centerY = tempCanvas.height / 2;
@@ -556,14 +539,12 @@ document.getElementById('generateGif').onclick = async function() {
                 tempCtx.translate(-centerX, -centerY);
             }
             
-            // Apply all image settings
             const scale = settings.scale / 100;
             const scaledWidth = tempCanvas.width * scale;
             const scaledHeight = tempCanvas.height * scale;
             const x = (tempCanvas.width - scaledWidth) / 2;
             const y = (tempCanvas.height - scaledHeight) / 2;
 
-            // Apply border radius if specified
             if (settings.borderRadius > 0) {
                 tempCtx.beginPath();
                 tempCtx.roundRect(
@@ -576,10 +557,8 @@ document.getElementById('generateGif').onclick = async function() {
                 tempCtx.clip();
             }
 
-            // Apply opacity
             tempCtx.globalAlpha = settings.opacity / 100;
 
-            // Draw the frame
             tempCtx.drawImage(
                 frame,
                 x + settings.margin + settings.padding,
@@ -588,7 +567,6 @@ document.getElementById('generateGif').onclick = async function() {
                 scaledHeight - (settings.padding * 2) - (settings.margin * 2)
             );
 
-            // Draw border if specified
             if (settings.borderWidth > 0) {
                 tempCtx.strokeStyle = settings.borderColor;
                 tempCtx.lineWidth = settings.borderWidth;
